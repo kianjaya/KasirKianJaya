@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1020">
+  <title>TB. Kian Jaya — POS Material</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <script>
+    try {
+      var th = localStorage.getItem('kb_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', th);
+      if (localStorage.getItem('kb_collapsed') === '1') document.documentElement.classList.add('pre-collapsed');
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+  <!-- Splash singkat saat membaca SWR snapshot / memverifikasi sesi -->
+  <div id="boot">
+    <div class="logo-tile" id="bootLogo"></div>
+    <div class="spinner"></div>
+    <div class="muted sm">Menyiapkan TB. Kian Jaya…</div>
+  </div>
+
+  <!-- Halaman Publik Verifikasi QR Struk (#verifikasi=...) -->
+  <div id="verifyView" class="hide"></div>
+
+  <!-- Login (Email + PIN, Login Darurat, & Opsional Google OAuth) -->
+  <div id="login" class="hide">
+    <form class="login-card" id="loginForm" autocomplete="on" novalidate>
+      <div class="row between top">
+        <div class="logo-tile" id="loginLogo"></div>
+        <button type="button" class="btn sm ghost" id="btnInstallPwa" style="display:none">Pasang Aplikasi</button>
+      </div>
+      <h1>Masuk ke TB. Kian Jaya</h1>
+      <p class="muted mt-8">Gunakan akun karyawan yang terdaftar oleh Admin untuk mengakses POS Material.</p>
+
+      <div class="tabs mt-16" style="width:100%;display:grid;grid-template-columns:1fr 1fr">
+        <button type="button" class="tab on" id="tabLoginNormal">Email &amp; PIN</button>
+        <button type="button" class="tab" id="tabLoginDarurat">Akses Darurat</button>
+      </div>
+
+      <div id="boxLoginNormal" class="col mt-16" style="gap:14px">
+        <div class="field">
+          <label for="lgEmail">Email</label>
+          <input class="input" id="lgEmail" type="email" inputmode="email" autocomplete="username" placeholder="nama@gmail.com" required>
+        </div>
+        <div class="field">
+          <label for="lgPin">PIN</label>
+          <input class="input" id="lgPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••••" maxlength="8" required>
+        </div>
+      </div>
+
+      <div id="boxLoginDarurat" class="col mt-16 hide" style="gap:14px">
+        <div class="banner warn" style="margin:0;padding:10px 12px;font-size:12px">
+          Khusus Admin saat akun utama bermasalah. Terkunci 15 menit setelah 5x salah.
+        </div>
+        <div class="field">
+          <label for="lgDarUser">Username Darurat</label>
+          <input class="input" id="lgDarUser" type="text" autocomplete="off" value="darurat" placeholder="darurat">
+        </div>
+        <div class="field">
+          <label for="lgDarPass">Password Darurat</label>
+          <input class="input" id="lgDarPass" type="password" autocomplete="off" placeholder="Password dari Log setup GAS">
+        </div>
+      </div>
+
+      <div class="err bad-t sm hide mt-12" id="lgErr" role="alert"></div>
+      <div id="cfgWarn" class="banner warn hide mt-12" style="margin-bottom:0;padding:10px 12px;font-size:12px"></div>
+
+      <button class="btn primary lg block mt-16" id="lgBtn" type="submit">Masuk</button>
+      <div id="googleBtnWrap" class="mt-12 hide" style="display:flex;justify-content:center"></div>
+
+      <div class="row between mt-16 faint sm">
+        <span id="loginApiStatus">Siap terhubung</span>
+        <button type="button" class="lnk sm" id="btnSetGasUrl" title="Setel URL sementara untuk pengujian lokal">Atur URL API</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Aplikasi SPA: 13 halaman tetap hidup di DOM (0 ms navigasi antar menu) -->
+  <div id="app">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+      <div class="sb-head">
+        <button class="logo-tile sb-logo" id="sbToggle" aria-label="Besar/kecilkan menu" title="Besar/kecilkan menu"></button>
+        <div class="tt grow">
+          <div class="t" id="sbName">TB. Kian Jaya</div>
+          <div class="s">POS MATERIAL</div>
+        </div>
+      </div>
+      <nav class="sb-scroll" id="sbNav"></nav>
+      <div class="sb-foot">
+        <div class="usercard">
+          <div class="avatar" id="sbAv">A</div>
+          <div class="tx grow">
+            <div class="n" id="sbUser">—</div>
+            <div class="rl" id="sbRole">—</div>
+          </div>
+          <button class="sb-toggle tx" id="btnLogout" aria-label="Keluar" title="Keluar"></button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="crumb" id="crumb"></div>
+        <div class="grow"></div>
+        <div class="sync" id="syncD" title="Status sinkronisasi & latensi"><span class="d"></span><span id="syncT">Tersinkron</span></div>
+        <div class="chip" id="chipDate"><span id="chipDateIc" class="primary-t"></span><span id="chipDateT"></span></div>
+        <div class="chip blue" id="chipRole"></div>
+        <button class="iconbtn" id="btnSync" aria-label="Sinkronkan data dari spreadsheet" title="Sinkronkan data (muat ulang dari spreadsheet)"></button>
+        <button class="iconbtn" id="btnTheme" aria-label="Ganti tema"></button>
+        <button class="iconbtn" id="btnBell" aria-label="Notifikasi"></button>
+        <div class="avatar" id="tbAv" role="button" tabindex="0" title="Profil & Akun">A</div>
+      </header>
+
+      <header class="m-head">
+        <div class="logo-tile" id="mLogo" style="width:40px;height:40px;font-size:19px"></div>
+        <div class="grow">
+          <div class="t" id="mTitle">TB. Kian Jaya</div>
+          <div class="s">
+            <span class="sync" id="syncM" style="padding:0"><span class="d"></span><span id="syncMT">Tersinkron</span></span>
+            <span id="mRole" class="pill info" style="padding:2px 8px"></span>
+          </div>
+        </div>
+        <button class="iconbtn" id="btnSyncM" aria-label="Sinkronkan data"></button>
+        <button class="iconbtn" id="btnThemeM" aria-label="Ganti tema"></button>
+        <button class="iconbtn" id="btnBellM" aria-label="Notifikasi"></button>
+      </header>
+
+      <main id="view">
+        <section class="page" id="pg-beranda"></section>
+        <section class="page" id="pg-barang"></section>
+        <section class="page" id="pg-kasir"></section>
+        <section class="page" id="pg-riwayat"></section>
+        <section class="page" id="pg-lainnya"></section>
+        <section class="page" id="pg-pelanggan"></section>
+        <section class="page" id="pg-stok"></section>
+        <section class="page" id="pg-pengeluaran"></section>
+        <section class="page" id="pg-piutang"></section>
+        <section class="page" id="pg-kendaraan"></section>
+        <section class="page" id="pg-absensi"></section>
+        <section class="page" id="pg-persetujuan"></section>
+        <section class="page" id="pg-pengaturan"></section>
+      </main>
+    </div>
+
+    <div class="cartbar" id="cartbar"></div>
+    <nav class="bottomnav" id="bottomnav" aria-label="Navigasi ponsel"></nav>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <canvas id="rcv" class="hide"></canvas>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/icons.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/struk-engine.js"></script>
+  <script src="./js/struk-printer.js"></script>
+  <script src="./js/struk-ui.js"></script>
+  <script src="./js/pages-core.js"></script>
+  <script src="./js/pages-ops.js"></script>
+  <script src="./js/pages-admin.js"></script>
+</body>
+</html>
